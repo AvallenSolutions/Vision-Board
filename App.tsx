@@ -19,7 +19,7 @@ const App: React.FC = () => {
     const savedProfile = localStorage.getItem('vision_profile_identity');
     
     if (savedItems) {
-      try { setItems(JSON.parse(savedItems)); } catch (e) { console.error(e); }
+      try { setItems(JSON.parse(savedItems)); } catch (e) { console.error("Error loading board:", e); }
     }
     if (savedProfile) {
       setProfileImage(savedProfile);
@@ -30,11 +30,16 @@ const App: React.FC = () => {
   // Save to local storage
   useEffect(() => {
     if (isLoaded) {
-      localStorage.setItem('vision_board_2026', JSON.stringify(items));
-      if (profileImage) {
-        localStorage.setItem('vision_profile_identity', profileImage);
-      } else {
-        localStorage.removeItem('vision_profile_identity');
+      try {
+        localStorage.setItem('vision_board_2026', JSON.stringify(items));
+        if (profileImage) {
+          localStorage.setItem('vision_profile_identity', profileImage);
+        } else {
+          localStorage.removeItem('vision_profile_identity');
+        }
+      } catch (e) {
+        console.warn("LocalStorage quota exceeded or error occurred. Board may not persist across sessions.", e);
+        // Note: For a production app, we would use IndexedDB here to handle large image blobs.
       }
     }
   }, [items, profileImage, isLoaded]);
@@ -45,7 +50,6 @@ const App: React.FC = () => {
 
   const handleUpdateItem = (id: string, updates: Partial<VisionItem>) => {
     setItems(prev => prev.map(item => item.id === id ? { ...item, ...updates } : item));
-    // If the currently enlarged item is being updated, update the local enlargedItem state too
     if (enlargedItem?.id === id) {
       setEnlargedItem(prev => prev ? { ...prev, ...updates } : null);
     }
